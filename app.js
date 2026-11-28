@@ -68,8 +68,8 @@ const config = {
                 type: 'column',
                 width: 60,
                 content: [
-                    { type: 'component', componentName: 'wildfireMap', title: 'MULTI-AGENCY ACTIVE FIRE MAP', height: 72 },
-                    { type: 'component', componentName: 'activeIncidentList', title: 'AUTHORITATIVE ACTIVE WILDFIRES (NIFC WFIGS)', height: 28 }
+                    { type: 'component', componentName: 'wildfireMap', title: 'GLOBAL MULTI-AGENCY FIRE MAP', height: 72 },
+                    { type: 'component', componentName: 'activeIncidentList', title: 'AUTHORITATIVE ACTIVE WILDFIRES (NIFC + GLOBAL)', height: 28 }
                 ]
             },
             {
@@ -101,7 +101,7 @@ layout.registerComponent('wildfireMap', function(container) {
             <div id="mapControls" style="position:absolute; top:10px; left:10px; right:10px; z-index:1000; background:rgba(10, 14, 20, 0.82); backdrop-filter:blur(10px); border:1px solid rgba(255,122,26,0.4); padding:8px 14px; border-radius:10px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px; box-shadow: 0 8px 24px rgba(0,0,0,0.55), 0 0 0 1px rgba(255,255,255,0.03) inset;">
                 <div style="display:flex; align-items:center; gap:7px; color:#ffb347; font-weight:600; font-size:0.72rem; font-family:'Rajdhani',sans-serif; letter-spacing:0.6px; text-transform:uppercase;">
                     <i class="fa-solid fa-fire-flame-curved" style="color:#ff3300; font-size:0.9rem;"></i> 
-                    <span>WFIGS Controls</span>
+                    <span>FireMap Controls</span>
                 </div>
                 <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
                     <select id="stateFilter" style="background:#10151d; color:#2de3c4; border:1px solid #2a323e; padding:4px 8px; font-family:'Share Tech Mono', monospace; font-size:0.72rem; border-radius:3px; cursor:pointer;" onchange="applyStateFilter()">
@@ -109,7 +109,7 @@ layout.registerComponent('wildfireMap', function(container) {
                     </select>
                     <button class="btn-control" style="color:#35e08a; font-size:0.72rem;" onclick="toggleAllWfigs(true)"><i class="fa-solid fa-eye"></i> ENABLE ALL</button>
                     <button class="btn-control" style="color:#ff5555; font-size:0.72rem;" onclick="toggleAllWfigs(false)"><i class="fa-solid fa-eye-slash"></i> DISABLE ALL</button>
-                    <button class="btn-control" style="color:#2de3c4; font-size:0.72rem;" onclick="resetMapBounds()"><i class="fa-solid fa-compress"></i> RESET USA</button>
+                    <button class="btn-control" style="color:#2de3c4; font-size:0.72rem;" onclick="resetMapBounds()"><i class="fa-solid fa-compress"></i> RESET VIEW</button>
                     <button id="toggleEonetBtn" class="btn-control" style="color:#ff7a1a; font-size:0.72rem;" onclick="togglePerimeterOrEonetLayer('eonet')"><i class="fa-solid fa-globe"></i> EONET</button>
                     <button id="togglePerimetersBtn" class="btn-control" style="color:#ffb347; font-size:0.72rem;" onclick="togglePerimeterOrEonetLayer('perimeters')"><i class="fa-solid fa-draw-polygon"></i> PERIMETERS</button>
                     <button id="toggleCalFireBtn" class="btn-control" style="color:#ffcc33; font-size:0.72rem;" onclick="togglePerimeterOrEonetLayer('calfire')"><i class="fa-solid fa-mountain-sun"></i> CAL FIRE</button>
@@ -117,12 +117,16 @@ layout.registerComponent('wildfireMap', function(container) {
                 </div>
             </div>
 
-            <div id="mapLegend" style="position:absolute; bottom:26px; left:10px; z-index:1000; background:rgba(10, 14, 20, 0.82); backdrop-filter:blur(10px); border:1px solid rgba(148,163,184,0.16); padding:9px 13px; border-radius:8px; font-size:0.66rem; font-family:'Rajdhani',sans-serif; color:#9aa7b8; display:flex; flex-direction:column; gap:5px; box-shadow: 0 8px 24px rgba(0,0,0,0.55);">
-                <div><i class="fa-solid fa-fire-flame-curved" style="color:#ff3300;"></i> NIFC WFIGS Incident</div>
+            <div id="mapLegend" style="position:absolute; bottom:26px; left:10px; z-index:1000; background:rgba(10, 14, 20, 0.88); backdrop-filter:blur(10px); border:1px solid rgba(148,163,184,0.16); padding:10px 14px; border-radius:8px; font-size:0.66rem; font-family:'Rajdhani',sans-serif; color:#9aa7b8; display:flex; flex-direction:column; gap:4px; box-shadow: 0 8px 24px rgba(0,0,0,0.55); max-width:240px;">
+                <div style="color:#ffb347; font-weight:700; letter-spacing:0.5px; margin-bottom:2px;">AUTHORITATIVE STATUS</div>
+                <div><i class="fa-solid fa-fire-flame-curved" style="color:#ff3300;"></i> NIFC WFIGS / Agency Incident</div>
                 <div><i class="fa-solid fa-fire-flame-curved" style="color:#ff7a1a;"></i> NASA EONET Incident</div>
-                <div><i class="fa-solid fa-fire-flame-curved" style="color:#ff3300; font-size:0.85em;"></i> NASA FIRMS Hotspot (VIIRS · Suomi NPP + NOAA-20)</div>
                 <div><i class="fa-solid fa-mountain-sun" style="color:#ffcc33;"></i> CAL FIRE Incident</div>
-                <div><span style="display:inline-block; width:10px; height:10px; background:rgba(255,51,0,0.35); border:1px solid #ff3300; border-radius:2px;"></span> Fire Perimeter (NIFC)</div>
+                <div style="margin-top:4px; color:#ffb347; font-weight:700; letter-spacing:0.5px;">SATELLITE HOTSPOTS</div>
+                <div><i class="fa-solid fa-fire-flame-curved" style="color:#ff3300; font-size:0.9em;"></i> High activity (recent / high FRP)</div>
+                <div><i class="fa-solid fa-fire-flame-curved" style="color:#ff7a1a; font-size:0.85em; opacity:0.85;"></i> Medium activity</div>
+                <div><i class="fa-solid fa-fire-flame-curved" style="color:#ffb347; font-size:0.8em; opacity:0.6;"></i> Low / aging detection</div>
+                <div style="margin-top:4px;"><span style="display:inline-block; width:10px; height:10px; background:rgba(255,51,0,0.35); border:1px solid #ff3300; border-radius:2px;"></span> NIFC Fire Perimeter</div>
             </div>
             
             <div id="leafletMapContainer" style="width:100%; height:100%;"></div>
@@ -131,7 +135,7 @@ layout.registerComponent('wildfireMap', function(container) {
     
     setTimeout(() => {
         if (!activeLeafletMap) {
-            activeLeafletMap = L.map('leafletMapContainer', { zoomControl: false, preferCanvas: true }).setView([39.8283, -98.5795], 4);
+            activeLeafletMap = L.map('leafletMapContainer', { zoomControl: false, preferCanvas: true, worldCopyJump: true }).setView([20, -30], 2);
             L.control.zoom({ position: 'bottomright' }).addTo(activeLeafletMap);
             L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { maxZoom: 18 }).addTo(activeLeafletMap);
 
@@ -254,36 +258,61 @@ function fetchAllData() {
     fetchCalFireData();
 }
 
-// --- NASA FIRMS API (Dual-Satellite: Suomi NPP + NOAA-20 VIIRS) ---
-const FIRMS_SATELLITES = [
-    { dataset: 'VIIRS_SNPP_NRT', label: 'Suomi NPP', tag: 'SNPP' },
-    { dataset: 'VIIRS_NOAA20_NRT', label: 'NOAA-20', tag: 'NOAA20' }
+// --- NASA FIRMS Global Hotspots (VIIRS SNPP + NOAA-20 + MODIS, public 24h CSVs + key fallback) ---
+// Age-fading + FRP-sized markers inspired by firemap.live hotspot clusters
+const FIRMS_SOURCES = [
+    { url: 'https://firms.modaps.eosdis.nasa.gov/data/active_fire/viirs_snpp_nrt/csv/VNP14IMGTDL_NRT_Global_24h.csv', label: 'Suomi NPP', tag: 'SNPP' },
+    { url: 'https://firms.modaps.eosdis.nasa.gov/data/active_fire/viirs_noaa20_nrt/csv/J1V14IMGTDL_NRT_Global_24h.csv', label: 'NOAA-20', tag: 'NOAA20' },
+    { url: 'https://firms.modaps.eosdis.nasa.gov/data/active_fire/modis-c6.1/csv/MODIS_C6_1_Global_24h.csv', label: 'MODIS', tag: 'MODIS' }
 ];
 
 function parseFirmsCsv(csvText, satTag, satLabel) {
     if (!csvText || csvText.startsWith('Error') || csvText.trim().split('\n').length < 2) return [];
     const lines = csvText.trim().split('\n');
-    const headers = lines[0].split(',');
+    const headers = lines[0].split(',').map(h => h.trim().toLowerCase());
     const latIdx = headers.indexOf('latitude'); const lonIdx = headers.indexOf('longitude');
     const dateIdx = headers.indexOf('acq_date'); const timeIdx = headers.indexOf('acq_time');
     const confIdx = headers.indexOf('confidence'); const frpIdx = headers.indexOf('frp');
+    const brightIdx = headers.indexOf('bright_ti4') >= 0 ? headers.indexOf('bright_ti4') : headers.indexOf('brightness');
 
+    const now = Date.now();
     return lines.slice(1).map((line, idx) => {
         const cols = line.split(',');
+        if (cols.length < 5) return null;
+        const lat = parseFloat(cols[latIdx]); const lon = parseFloat(cols[lonIdx]);
+        if (isNaN(lat) || isNaN(lon)) return null;
+        const dateStr = cols[dateIdx] || '';
+        const timeStr = (cols[timeIdx] || '0000').padStart(4, '0');
+        let ageHours = 12; // default mid
+        try {
+            const acq = new Date(dateStr + 'T' + timeStr.slice(0,2) + ':' + timeStr.slice(2) + ':00Z');
+            ageHours = Math.max(0, (now - acq.getTime()) / 3600000);
+        } catch(e) {}
         return {
-            id: `firms-${satTag}-${idx}`, lat: parseFloat(cols[latIdx]), lon: parseFloat(cols[lonIdx]),
-            date: cols[dateIdx], time: cols[timeIdx], confidence: cols[confIdx] || 'N/A',
-            frp: parseFloat(cols[frpIdx]) || 0, satellite: satLabel
+            id: `firms-${satTag}-${idx}`, lat, lon,
+            date: dateStr, time: timeStr, confidence: cols[confIdx] || 'N/A',
+            frp: parseFloat(cols[frpIdx]) || 0, satellite: satLabel,
+            ageHours, brightness: parseFloat(cols[brightIdx]) || 0
         };
-    }).filter(h => !isNaN(h.lat));
+    }).filter(Boolean);
 }
 
 function fetchFIRMSData() {
     const container = $('#firms-hotspots');
 
-    const requests = FIRMS_SATELLITES.map(sat => {
-        const url = `https://firms.modaps.eosdis.nasa.gov/api/area/csv/${FIRMS_MAP_KEY}/${sat.dataset}/-125,24,-66,50/1`;
-        return fetch(url).then(res => res.text()).then(csvText => parseFirmsCsv(csvText, sat.tag, sat.label)).catch(() => []);
+    const requests = FIRMS_SOURCES.map(src => {
+        return fetch(src.url, { cache: 'no-store' })
+            .then(res => res.ok ? res.text() : Promise.reject())
+            .then(csvText => parseFirmsCsv(csvText, src.tag, src.label))
+            .catch(() => {
+                // Fallback to keyed CONUS area if global CSV blocked
+                if (FIRMS_MAP_KEY) {
+                    const ds = src.tag === 'MODIS' ? 'MODIS_NRT' : (src.tag === 'SNPP' ? 'VIIRS_SNPP_NRT' : 'VIIRS_NOAA20_NRT');
+                    const url = `https://firms.modaps.eosdis.nasa.gov/api/area/csv/${FIRMS_MAP_KEY}/${ds}/-180,-60,180,80/1`;
+                    return fetch(url).then(r => r.text()).then(t => parseFirmsCsv(t, src.tag, src.label)).catch(() => []);
+                }
+                return [];
+            });
     });
 
     Promise.all(requests).then(resultSets => {
@@ -296,50 +325,62 @@ function fetchFIRMSData() {
             return;
         }
 
-        hotspots.sort((a, b) => b.frp - a.frp);
+        // Prefer high FRP and recent detections (firemap.live style: newer = larger/brighter)
+        hotspots.sort((a, b) => (b.frp * (1 / (1 + b.ageHours))) - (a.frp * (1 / (1 + a.ageHours))));
         if (firmsMarkersGroup) firmsMarkersGroup.clearLayers();
         firmsMapMarkers = {};
 
-        // Explicitly styled DivIcon for satellite hotspots
-        const redFlameIcon = L.divIcon({
-            html: '<i class="fa-solid fa-fire-flame-curved" style="color:#ff3300; font-size:15px; text-shadow:0 0 4px #ff0000; display:block;"></i>',
-            className: 'fire-icon-red',
-            iconSize: [16, 16], iconAnchor: [8, 8], popupAnchor: [0, -10]
-        });
+        // Limit rendered markers for performance (global can be thousands)
+        const toRender = hotspots.slice(0, 800);
 
-        hotspots.slice(0, 400).forEach(h => {
-            if (activeLeafletMap) {
-                const marker = L.marker([h.lat, h.lon], {icon: redFlameIcon});
-                marker.bindPopup(`
-                    <div style="font-family:'Share Tech Mono';">
-                        <strong style="color:#ff3300; font-size:1rem;"><i class="fa-solid fa-fire-flame-curved"></i> FIRMS HOTSPOT</strong><br>
-                        <hr style="border: 1px solid #2a323e; margin: 6px 0;" />
-                        <strong>Satellite:</strong> <span style="color:#2de3c4;">${h.satellite} (VIIRS)</span><br>
-                        <strong>Lat/Lon:</strong> ${h.lat.toFixed(4)}, ${h.lon.toFixed(4)}<br>
-                        <strong>Radiative Power:</strong> <span style="color:#ffb347; font-weight:bold;">${h.frp} MW</span><br>
-                        <strong>Confidence:</strong> ${h.confidence}<br>
-                        <strong>Acquired:</strong> ${h.date} @ ${h.time}Z
-                    </div>
-                `);
-                firmsMapMarkers[h.id] = marker;
-                firmsMarkersGroup.addLayer(marker);
-            }
+        toRender.forEach(h => {
+            if (!activeLeafletMap) return;
+            // Age fade: 0h = full, 24h = ~0.25 opacity. Size by FRP + age
+            const ageFactor = Math.max(0.25, 1 - (h.ageHours / 28));
+            const size = Math.min(22, Math.max(8, 8 + Math.log10(Math.max(h.frp, 1)) * 4 * ageFactor));
+            const opacity = ageFactor;
+            const color = h.ageHours < 6 ? '#ff3300' : (h.ageHours < 12 ? '#ff7a1a' : '#ffb347');
+            const icon = L.divIcon({
+                html: `<i class="fa-solid fa-fire-flame-curved" style="color:${color}; font-size:${size}px; opacity:${opacity}; text-shadow:0 0 6px ${color}; display:block;"></i>`,
+                className: 'fire-icon-red',
+                iconSize: [size, size], iconAnchor: [size/2, size/2], popupAnchor: [0, -size/2]
+            });
+            const marker = L.marker([h.lat, h.lon], {icon: icon, opacity: opacity});
+            marker.bindPopup(`
+                <div style="font-family:'Share Tech Mono'; min-width:200px;">
+                    <strong style="color:#ff3300; font-size:1rem;"><i class="fa-solid fa-fire-flame-curved"></i> NASA FIRMS HOTSPOT</strong><br>
+                    <hr style="border: 1px solid #2a323e; margin: 6px 0;" />
+                    <strong>Satellite:</strong> <span style="color:#2de3c4;">${h.satellite}</span><br>
+                    <strong>Lat/Lon:</strong> ${h.lat.toFixed(4)}, ${h.lon.toFixed(4)}<br>
+                    <strong>Radiative Power:</strong> <span style="color:#ffb347; font-weight:bold;">${h.frp.toFixed(1)} MW</span><br>
+                    <strong>Confidence:</strong> ${h.confidence}<br>
+                    <strong>Age:</strong> ~${h.ageHours.toFixed(1)} h<br>
+                    <strong>Acquired:</strong> ${h.date} @ ${h.time}Z
+                </div>
+            `);
+            firmsMapMarkers[h.id] = marker;
+            if (layerVisibility.firms) firmsMarkersGroup.addLayer(marker);
         });
 
         let html = '';
-        hotspots.slice(0, 80).forEach(h => {
+        toRender.slice(0, 60).forEach(h => {
+            const ageLabel = h.ageHours < 6 ? 'HIGH' : (h.ageHours < 12 ? 'MED' : 'LOW');
             html += `
                 <div class="fire-card" onclick="openHotspotOnMap('${h.id}')">
                     <div style="display:flex; justify-content:space-between; align-items:center;">
-                        <span style="color:#ff3300; font-weight:bold; font-size:0.82rem;"><i class="fa-solid fa-fire-flame-curved"></i> FIRMS HOTSPOT</span>
-                        <span style="color:#ffb347; font-size:0.75rem; font-weight:bold;">${h.frp} MW</span>
+                        <span style="color:#ff3300; font-weight:bold; font-size:0.82rem;"><i class="fa-solid fa-fire-flame-curved"></i> ${h.satellite}</span>
+                        <span style="color:#ffb347; font-size:0.75rem; font-weight:bold;">${h.frp.toFixed(0)} MW · ${ageLabel}</span>
                     </div>
                     <div style="color:#9aa7b8; font-size:0.7rem; margin-top:4px;">
-                        Loc: ${h.lat.toFixed(3)}, ${h.lon.toFixed(3)} | Conf: ${h.confidence} | Sat: <span style="color:#2de3c4;">${h.satellite}</span>
+                        ${h.lat.toFixed(3)}, ${h.lon.toFixed(3)} · Conf ${h.confidence} · ~${h.ageHours.toFixed(0)}h ago
                     </div>
                 </div>`;
         });
-        container.html(html || '<span style="color:#35e08a; font-size:0.8rem;"><i class="fa-solid fa-check"></i> No active satellite hotspots.</span>');
+        container.html(html || '<span style="color:#35e08a; font-size:0.8rem;"><i class="fa-solid fa-check"></i> No active satellite hotspots in current window.</span>');
+        console.log('[FIRMS] Rendered', toRender.length, 'of', hotspots.length, 'global hotspots');
+    }).catch(err => {
+        console.error('FIRMS error', err);
+        container.html('<span style="color:#ff5555; font-size:0.75rem;"><i class="fa-solid fa-triangle-exclamation"></i> FIRMS feeds unreachable.</span>');
     });
 }
 
@@ -807,7 +848,7 @@ function toggleCalFireOnlyMode() {
         btn.style.boxShadow = calFireOnlyMode ? '0 0 10px rgba(255,204,51,0.25)' : 'none';
     }
     if (incidentListContainer) {
-        incidentListContainer.setTitle(calFireOnlyMode ? 'CAL FIRE ACTIVE INCIDENTS (CA ONLY)' : 'AUTHORITATIVE ACTIVE WILDFIRES (NIFC WFIGS)');
+        incidentListContainer.setTitle(calFireOnlyMode ? 'CAL FIRE ACTIVE INCIDENTS (CA ONLY)' : 'AUTHORITATIVE ACTIVE WILDFIRES (NIFC + GLOBAL)');
     }
 
     if (!activeLeafletMap) return;
@@ -885,7 +926,7 @@ function toggleAllWfigs(show) {
 function resetMapBounds() {
     document.getElementById('stateFilter').value = 'ALL';
     applyStateFilter();
-    if (activeLeafletMap) activeLeafletMap.setView([39.8283, -98.5795], 4);
+    if (activeLeafletMap) activeLeafletMap.setView([20, -30], 2);
 }
 
 // --- Dynamic Metrics Panel Handlers ---
