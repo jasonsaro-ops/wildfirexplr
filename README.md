@@ -25,7 +25,7 @@ Additional references used for design & coverage goals:
 ## Features
 
 - **Golden Layout** resizable multi-panel ops floor (map + incident list + NWS alerts + analytics + FIRMS/EONET + AirNow)
-- Leaflet dark basemap with worldCopyJump for global navigation
+- Leaflet dark basemap (Esri World Dark Gray — no API key) with worldCopyJump for global navigation
 - Satellite hotspots rendered with **age-fading + FRP sizing** (newer / higher power = larger & brighter, matching firemap.live visual language)
 - Real NIFC perimeter polygons joined by IrwinID
 - CAL FIRE isolation mode

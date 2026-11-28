@@ -4,6 +4,13 @@ let countdownVal = 120;
 const AIRNOW_API_KEY = "E5AFEF36-80F6-4A42-AE38-F3C56E3AEAC4"; 
 const FIRMS_MAP_KEY = "215020163103e2209b2fb8253d20b037";
 
+// Must be declared before any component that can call fetchFIRMSData (GoldenLayout may open panels synchronously)
+const FIRMS_SOURCES = [
+    { url: 'https://firms.modaps.eosdis.nasa.gov/data/active_fire/viirs_snpp_nrt/csv/VNP14IMGTDL_NRT_Global_24h.csv', label: 'Suomi NPP', tag: 'SNPP' },
+    { url: 'https://firms.modaps.eosdis.nasa.gov/data/active_fire/viirs_noaa20_nrt/csv/J1V14IMGTDL_NRT_Global_24h.csv', label: 'NOAA-20', tag: 'NOAA20' },
+    { url: 'https://firms.modaps.eosdis.nasa.gov/data/active_fire/modis-c6.1/csv/MODIS_C6_1_Global_24h.csv', label: 'MODIS', tag: 'MODIS' }
+];
+
 let globalWildfireCache = {};
 let globalWildfireMapCache = {}; 
 let globalAlertsCache = {};
@@ -137,7 +144,16 @@ layout.registerComponent('wildfireMap', function(container) {
         if (!activeLeafletMap) {
             activeLeafletMap = L.map('leafletMapContainer', { zoomControl: false, preferCanvas: true, worldCopyJump: true }).setView([20, -30], 2);
             L.control.zoom({ position: 'bottomright' }).addTo(activeLeafletMap);
-            L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { maxZoom: 18 }).addTo(activeLeafletMap);
+            // Free dark basemap — no API key required (Esri World Dark Gray)
+            L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+                maxZoom: 16,
+                attribution: 'Tiles &copy; Esri'
+            }).addTo(activeLeafletMap);
+            // Optional labels layer (also free)
+            L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}', {
+                maxZoom: 16,
+                attribution: ''
+            }).addTo(activeLeafletMap);
 
             // Perimeters added first so incident/hotspot markers always render visually on top
             perimetersLayerGroup = L.layerGroup().addTo(activeLeafletMap);
@@ -258,13 +274,8 @@ function fetchAllData() {
     fetchCalFireData();
 }
 
-// --- NASA FIRMS Global Hotspots (VIIRS SNPP + NOAA-20 + MODIS, public 24h CSVs + key fallback) ---
+// --- NASA FIRMS Global Hotspots (VIIRS SNPP + NOAA-20 + MODIS) ---
 // Age-fading + FRP-sized markers inspired by firemap.live hotspot clusters
-const FIRMS_SOURCES = [
-    { url: 'https://firms.modaps.eosdis.nasa.gov/data/active_fire/viirs_snpp_nrt/csv/VNP14IMGTDL_NRT_Global_24h.csv', label: 'Suomi NPP', tag: 'SNPP' },
-    { url: 'https://firms.modaps.eosdis.nasa.gov/data/active_fire/viirs_noaa20_nrt/csv/J1V14IMGTDL_NRT_Global_24h.csv', label: 'NOAA-20', tag: 'NOAA20' },
-    { url: 'https://firms.modaps.eosdis.nasa.gov/data/active_fire/modis-c6.1/csv/MODIS_C6_1_Global_24h.csv', label: 'MODIS', tag: 'MODIS' }
-];
 
 function parseFirmsCsv(csvText, satTag, satLabel) {
     if (!csvText || csvText.startsWith('Error') || csvText.trim().split('\n').length < 2) return [];
@@ -359,7 +370,7 @@ function fetchFIRMSData() {
                 </div>
             `);
             firmsMapMarkers[h.id] = marker;
-            if (layerVisibility.firms) firmsMarkersGroup.addLayer(marker);
+            if (layerVisibility.firms) if (firmsMarkersGroup) firmsMarkersGroup.addLayer(marker);
         });
 
         let html = '';
@@ -462,7 +473,7 @@ function fetchEONETData() {
                         </div>
                     `);
                     eonetMapMarkers[key] = marker;
-                    if (layerVisibility.eonet) eonetMarkersGroup.addLayer(marker);
+                    if (layerVisibility.eonet) if (eonetMarkersGroup) eonetMarkersGroup.addLayer(marker);
                 }
 
                 html += `
@@ -487,7 +498,7 @@ function fetchEONETData() {
 function openEonetOnMap(key) {
     const marker = eonetMapMarkers[key];
     if (!marker || !activeLeafletMap) return;
-    if (!eonetMarkersGroup.hasLayer(marker)) { eonetMarkersGroup.addLayer(marker); layerVisibility.eonet = true; syncToggleButtonState(); }
+    if (eonetMarkersGroup && !eonetMarkersGroup.hasLayer(marker)) { eonetMarkersGroup.addLayer(marker); layerVisibility.eonet = true; syncToggleButtonState(); }
     activeLeafletMap.flyTo(marker.getLatLng(), 10, { duration: 1.5 });
     setTimeout(() => marker.openPopup(), 1500);
 }
@@ -523,7 +534,7 @@ function fetchWFIGSPerimeters() {
                     </div>
                 `);
 
-                if (layerVisibility.perimeters) perimetersLayerGroup.addLayer(layer);
+                if (layerVisibility.perimeters && perimetersLayerGroup) perimetersLayerGroup.addLayer(layer);
             });
         }).catch(err => console.error("WFIGS perimeter fetch error:", err));
 }
@@ -554,8 +565,8 @@ function togglePerimeterOrEonetLayer(which) {
     if (which === 'eonet') {
         layerVisibility.eonet = !layerVisibility.eonet;
         if (!activeLeafletMap || !eonetMarkersGroup) return;
-        eonetMarkersGroup.clearLayers();
-        if (layerVisibility.eonet) Object.values(eonetMapMarkers).forEach(m => eonetMarkersGroup.addLayer(m));
+        if (eonetMarkersGroup) eonetMarkersGroup.clearLayers();
+        if (layerVisibility.eonet && eonetMarkersGroup) Object.values(eonetMapMarkers).forEach(m => eonetMarkersGroup.addLayer(m));
     } else if (which === 'perimeters') {
         layerVisibility.perimeters = !layerVisibility.perimeters;
         if (layerVisibility.perimeters) fetchWFIGSPerimeters();
@@ -563,8 +574,8 @@ function togglePerimeterOrEonetLayer(which) {
     } else if (which === 'calfire') {
         layerVisibility.calfire = !layerVisibility.calfire;
         if (!activeLeafletMap || !calfireMarkersGroup) return;
-        calfireMarkersGroup.clearLayers();
-        if (layerVisibility.calfire) Object.values(calfireMapMarkers).forEach(m => calfireMarkersGroup.addLayer(m));
+        if (calfireMarkersGroup) calfireMarkersGroup.clearLayers();
+        if (layerVisibility.calfire && calfireMarkersGroup) if (calfireMarkersGroup) Object.values(calfireMapMarkers).forEach(m => calfireMarkersGroup.addLayer(m));
     }
     syncToggleButtonState();
 }
@@ -647,7 +658,7 @@ function fetchWFIGSData() {
                     globalWildfireMapCache[fireKey] = { marker: marker, state: state, lat: lat, lon: lon, enabled: true };
                     
                     if (currentStateFilter === 'ALL' || currentStateFilter === state) {
-                        wfigsMarkersGroup.addLayer(marker);
+                        if (wfigsMarkersGroup) wfigsMarkersGroup.addLayer(marker);
                         bounds.push([lat, lon]);
                     }
                 }
@@ -789,7 +800,7 @@ function fetchCalFireData() {
                         </div>
                     `, { className: 'calfire-popup' });
                     calfireMapMarkers[key] = marker;
-                    if (layerVisibility.calfire || calFireOnlyMode) calfireMarkersGroup.addLayer(marker);
+                    if (layerVisibility.calfire || calFireOnlyMode) if (calfireMarkersGroup) calfireMarkersGroup.addLayer(marker);
                 }
             });
 
@@ -861,8 +872,8 @@ function toggleCalFireOnlyMode() {
         if (perimetersLayerGroup) perimetersLayerGroup.clearLayers();
 
         if (calfireMarkersGroup) {
-            calfireMarkersGroup.clearLayers();
-            Object.values(calfireMapMarkers).forEach(m => calfireMarkersGroup.addLayer(m));
+            if (calfireMarkersGroup) calfireMarkersGroup.clearLayers();
+            if (calfireMarkersGroup) Object.values(calfireMapMarkers).forEach(m => calfireMarkersGroup.addLayer(m));
         }
 
         const bounds = Object.values(globalCalFireCache).map(c => [c.lat, c.lon]);
@@ -881,13 +892,13 @@ function toggleCalFireOnlyMode() {
 function applyStateFilter() {
     const state = document.getElementById('stateFilter').value;
     let bounds = [];
-    wfigsMarkersGroup.clearLayers();
+    if (wfigsMarkersGroup) wfigsMarkersGroup.clearLayers();
     
     // 1. Display state incidents on map
     Object.values(globalWildfireMapCache).forEach(item => {
         if (state === 'ALL' || item.state === state) {
             item.enabled = true;
-            wfigsMarkersGroup.addLayer(item.marker);
+            if (wfigsMarkersGroup) wfigsMarkersGroup.addLayer(item.marker);
             bounds.push([item.lat, item.lon]);
         } else {
             item.enabled = false;
@@ -905,13 +916,13 @@ function applyStateFilter() {
 
 function toggleAllWfigs(show) {
     document.getElementById('stateFilter').value = 'ALL';
-    wfigsMarkersGroup.clearLayers();
+    if (wfigsMarkersGroup) wfigsMarkersGroup.clearLayers();
     let bounds = [];
     
     Object.values(globalWildfireMapCache).forEach(item => {
         item.enabled = show;
         if (show) {
-            wfigsMarkersGroup.addLayer(item.marker);
+            if (wfigsMarkersGroup) wfigsMarkersGroup.addLayer(item.marker);
             bounds.push([item.lat, item.lon]);
         }
     });
@@ -995,7 +1006,7 @@ function openWfigsOnMap(key) {
         }
     }
     
-    if (!wfigsMarkersGroup.hasLayer(item.marker)) {
+    if (wfigsMarkersGroup && !wfigsMarkersGroup.hasLayer(item.marker)) {
         wfigsMarkersGroup.addLayer(item.marker);
         item.enabled = true;
     }
