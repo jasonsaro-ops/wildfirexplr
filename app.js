@@ -1,3 +1,4 @@
+// WILDFIREXPLR v2.1 — fixed FIRMS TDZ, free Esri tiles, null-safe layers
 // --- WILDFIREXPLR Core State & Configuration ---
 let countdownVal = 120;
 
@@ -162,8 +163,9 @@ layout.registerComponent('wildfireMap', function(container) {
             eonetMarkersGroup = L.layerGroup().addTo(activeLeafletMap);
             calfireMarkersGroup = L.layerGroup().addTo(activeLeafletMap);
         }
-        fetchAllData();
-    }, 250);
+        // Groups now exist — safe to load data
+        setTimeout(fetchAllData, 100);
+    }, 300);
 });
 
 layout.registerComponent('activeIncidentList', function(container) {
@@ -310,6 +312,11 @@ function parseFirmsCsv(csvText, satTag, satLabel) {
 
 function fetchFIRMSData() {
     const container = $('#firms-hotspots');
+    if (typeof FIRMS_SOURCES === 'undefined' || !FIRMS_SOURCES) {
+        console.warn('[FIRMS] Sources not ready yet — will retry');
+        setTimeout(fetchFIRMSData, 400);
+        return;
+    }
 
     const requests = FIRMS_SOURCES.map(src => {
         return fetch(src.url, { cache: 'no-store' })
